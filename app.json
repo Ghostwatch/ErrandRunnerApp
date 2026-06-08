@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "ErrandRunnerApp",
-    "slug": "ErrandRunnerApp",
+    "name": "ErrandRunner",
+    "slug": "ErrandRunner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +13,19 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.errands.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "This app needs location access to match errands with nearby runners.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app needs location access to provide better errand matching.",
+        "NSCameraUsageDescription": "This app needs camera access for profile photos and verification documents.",
+        "NSPhotoLibraryUsageDescription": "This app needs photo library access for profile photos and verification documents.",
+        "NSContactsUsageDescription": "This app needs contacts access to invite friends to join the platform.",
+        "UIBackgroundModes": [
+          "fetch",
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,10 +33,51 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_CONTACTS",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.WAKE_LOCK"
+      ],
+      "package": "com.errands.app",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyDND5qZ5Pr-RXTSteRiaXPJYmoiiFBFy4U"
+        }
+      }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-location",
+      "expo-camera",
+      "expo-image-picker",
+      "expo-contacts",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#ffffff"
+        }
+      ],
+      "expo-secure-store",
+      "expo-background-fetch",
+      "expo-task-manager"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9e338e74-864f-4fe4-8ccc-5a668514e766"
+      }
     }
   }
 }

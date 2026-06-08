@@ -1,0 +1,2828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ErrandRun - Run Errands or Get Things Done</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Google Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-light: #4895ef;
+            --secondary: #3f37c9;
+            --accent: #4cc9f0;
+            --success: #4ade80;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #94a3b8;
+            --purple: #8b5cf6;
+            --pink: #ec4899;
+            --orange: #f97316;
+            --teal: #14b8a6;
+            --indigo: #6366f1;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(67, 97, 238, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(67, 97, 238, 0.6); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out forwards;
+        }
+        
+        .pulse:hover {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        .glow {
+            animation: glow 2s infinite;
+        }
+        
+        /* Landing Page Styles */
+        .landing-container {
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .logo {
+            font-weight: 800;
+            font-size: 24px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        
+        .hero-section {
+            text-align: center;
+            padding: 60px 20px;
+            margin-bottom: 40px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .hero-subtitle {
+            font-size: 1.2rem;
+            color: var(--gray);
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+        
+        .role-selection {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .role-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            height: 100%;
+        }
+        
+        .role-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            border-color: var(--primary);
+        }
+        
+        .role-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 25px;
+            font-size: 36px;
+            color: white;
+        }
+        
+        .client-icon {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+        
+        .runner-icon {
+            background: linear-gradient(135deg, var(--success), #22c55e);
+        }
+        
+        .admin-icon {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+        }
+        
+        .role-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: var(--dark);
+        }
+        
+        .role-description {
+            color: var(--gray);
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        /* Auth Forms */
+        .auth-container {
+            max-width: 500px;
+            margin: 40px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        }
+        
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .auth-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            color: var(--dark);
+        }
+        
+        .auth-subtitle {
+            color: var(--gray);
+        }
+        
+        .form-control {
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #22c55e);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning), #f59e0b);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-block {
+            width: 100%;
+        }
+        
+        /* Alerts */
+        .alert {
+            border-radius: 10px;
+            padding: 15px 20px;
+            border: none;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .alert-success {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--success);
+            border-left: 4px solid var(--success);
+        }
+        
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border-left: 4px solid var(--warning);
+        }
+        
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border-left: 4px solid var(--danger);
+        }
+        
+        .alert-info {
+            background: rgba(6, 182, 212, 0.1);
+            color: var(--info);
+            border-left: 4px solid var(--info);
+        }
+        
+        /* Dashboard Styles */
+        .main-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, var(--dark) 0%, #0f172a 100%);
+            color: white;
+            position: fixed;
+            height: 100vh;
+            z-index: 1000;
+            box-shadow: 5px 0 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .sidebar-header .logo {
+            color: white;
+        }
+        
+        .nav-menu {
+            padding: 20px 0;
+        }
+        
+        .nav-item {
+            margin-bottom: 5px;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 20px;
+            color: var(--gray);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-link:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            padding-left: 25px;
+        }
+        
+        .nav-link.active {
+            color: white;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
+        }
+        
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            padding: 20px;
+        }
+        
+        .top-bar {
+            background: white;
+            border-radius: 15px;
+            padding: 15px 25px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 28px;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            margin: 5px 0;
+            color: var(--dark);
+        }
+        
+        .stat-label {
+            color: var(--gray);
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        /* Content Cards */
+        .content-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        /* Badges */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        
+        .badge-success { background: rgba(74, 222, 128, 0.2); color: var(--success); }
+        .badge-warning { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .badge-primary { background: rgba(67, 97, 238, 0.2); color: var(--primary); }
+        
+        /* Mobile Navigation */
+        .mobile-nav-toggle {
+            display: none;
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            z-index: 1001;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            box-shadow: 0 5px 20px rgba(67, 97, 238, 0.4);
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .mobile-nav-panel {
+            display: none;
+            position: fixed;
+            bottom: 100px;
+            right: 25px;
+            z-index: 1000;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            min-width: 200px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .mobile-nav-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            .hero-title {
+                font-size: 2.5rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .hero-title {
+                font-size: 2rem;
+            }
+            
+            .role-card {
+                padding: 25px;
+            }
+        }
+        
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(67, 97, 238, 0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            background: white;
+            border-radius: 10px;
+            padding: 15px 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        /* Hidden Class */
+        .d-none {
+            display: none !important;
+        }
+        
+        /* Page Sections */
+        .page-section {
+            display: none;
+        }
+        
+        .page-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Landing Page -->
+    <div id="landing-page" class="landing-container">
+        <nav class="navbar">
+            <div class="container-fluid">
+                <a href="#" class="logo">
+                    <span class="material-icons">directions_run</span>
+                    ErrandRun
+                </a>
+                <div id="auth-buttons">
+                    <button class="btn btn-outline" onclick="showLogin()">
+                        <span class="material-icons">login</span>
+                        Login
+                    </button>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="hero-section">
+            <h1 class="hero-title">Need Help Getting Things Done?</h1>
+            <p class="hero-subtitle">
+                ErrandRun connects people who need errands run with reliable runners in their area. 
+                Whether you need groceries, package delivery, or help with daily tasks, we've got you covered.
+            </p>
+            
+            <div class="role-selection">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="role-card" onclick="showRegistration('client')">
+                            <div class="role-icon client-icon">
+                                <span class="material-icons">shopping_cart</span>
+                            </div>
+                            <h3 class="role-title">I Need Errands Run</h3>
+                            <p class="role-description">
+                                Post your errands and find reliable runners to get things done for you. 
+                                Perfect for busy individuals, seniors, or anyone who needs extra help.
+                            </p>
+                            <button class="btn btn-primary">
+                                <span class="material-icons">person_add</span>
+                                Sign Up as Client
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="role-card" onclick="showRegistration('runner')">
+                            <div class="role-icon runner-icon">
+                                <span class="material-icons">directions_run</span>
+                            </div>
+                            <h3 class="role-title">I Want to Run Errands</h3>
+                            <p class="role-description">
+                                Earn money by helping others with their errands. Set your own schedule, 
+                                choose jobs you like, and get paid for helping your community.
+                            </p>
+                            <button class="btn btn-success">
+                                <span class="material-icons">directions_run</span>
+                                Become a Runner
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-center">
+                    <button class="btn btn-outline" onclick="showAdminLogin()">
+                        <span class="material-icons">admin_panel_settings</span>
+                        Admin Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Registration Page -->
+    <div id="registration-page" class="d-none">
+        <div class="auth-container">
+            <div class="auth-header">
+                <div class="role-icon client-icon" id="reg-role-icon">
+                    <span class="material-icons">person</span>
+                </div>
+                <h2 class="auth-title" id="reg-title">Sign Up</h2>
+                <p class="auth-subtitle" id="reg-subtitle">Create your account to get started</p>
+            </div>
+            
+            <div id="reg-error" class="alert alert-danger d-none">
+                <span class="material-icons">error</span>
+                <span id="reg-error-message"></span>
+            </div>
+            
+            <form id="registration-form">
+                <div class="mb-3">
+                    <label for="reg-name" class="form-label">Full Name</label>
+                    <input type="text" class="form-control" id="reg-name" placeholder="Enter your full name" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="reg-email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="reg-email" placeholder="Enter your email" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="reg-phone" class="form-label">Phone Number</label>
+                    <input type="tel" class="form-control" id="reg-phone" placeholder="Enter your phone number" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="reg-address" class="form-label">Address</label>
+                    <textarea class="form-control" id="reg-address" rows="2" placeholder="Enter your address" required></textarea>
+                </div>
+                
+                <div class="mb-3" id="runner-fields">
+                    <label for="reg-vehicle" class="form-label">Vehicle Type</label>
+                    <select class="form-select" id="reg-vehicle">
+                        <option value="">Select vehicle type</option>
+                        <option value="car">Car</option>
+                        <option value="motorcycle">Motorcycle</option>
+                        <option value="bicycle">Bicycle</option>
+                        <option value="walking">Walking</option>
+                        <option value="public_transport">Public Transport</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="reg-password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="reg-password" placeholder="Create a password" required minlength="6">
+                </div>
+                
+                <div class="mb-3">
+                    <label for="reg-confirm-password" class="form-label">Confirm Password</label>
+                    <input type="password" class="form-control" id="reg-confirm-password" placeholder="Confirm your password" required>
+                </div>
+                
+                <input type="hidden" id="reg-role" value="client">
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <span class="material-icons">person_add</span>
+                        Create Account
+                    </button>
+                    <button type="button" class="btn btn-outline btn-block" onclick="showLanding()">
+                        <span class="material-icons">arrow_back</span>
+                        Back
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Login Page -->
+    <div id="login-page" class="d-none">
+        <div class="auth-container">
+            <div class="auth-header">
+                <div class="role-icon client-icon">
+                    <span class="material-icons">login</span>
+                </div>
+                <h2 class="auth-title">Welcome Back</h2>
+                <p class="auth-subtitle">Sign in to your account</p>
+            </div>
+            
+            <div id="login-error" class="alert alert-danger d-none">
+                <span class="material-icons">error</span>
+                <span id="login-error-message"></span>
+            </div>
+            
+            <form id="login-form">
+                <div class="mb-3">
+                    <label for="login-email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="login-email" placeholder="Enter your email" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="login-password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="login-password" placeholder="Enter your password" required>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <span class="material-icons">login</span>
+                        Sign In
+                    </button>
+                    <button type="button" class="btn btn-outline btn-block" onclick="showLanding()">
+                        <span class="material-icons">arrow_back</span>
+                        Back to Home
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Admin Login Page -->
+    <div id="admin-login-page" class="d-none">
+        <div class="auth-container">
+            <div class="auth-header">
+                <div class="role-icon admin-icon">
+                    <span class="material-icons">admin_panel_settings</span>
+                </div>
+                <h2 class="auth-title">Admin Login</h2>
+                <p class="auth-subtitle">Super Admin Dashboard Access</p>
+            </div>
+            
+            <div id="admin-login-error" class="alert alert-danger d-none">
+                <span class="material-icons">error</span>
+                <span id="admin-login-error-message"></span>
+            </div>
+            
+            <form id="admin-login-form">
+                <div class="mb-3">
+                    <label for="admin-login-email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="admin-login-email" 
+                           placeholder="Enter admin email" required
+                           value="shamboshaery8@gmail.com">
+                </div>
+                
+                <div class="mb-3">
+                    <label for="admin-login-password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="admin-login-password" 
+                           placeholder="Enter admin password" required
+                           value="Shacksboy@7">
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-danger btn-block">
+                        <span class="material-icons">login</span>
+                        Login as Admin
+                    </button>
+                    <button type="button" class="btn btn-outline btn-block" onclick="showLanding()">
+                        <span class="material-icons">arrow_back</span>
+                        Back to Home
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- User Dashboard -->
+    <div id="user-dashboard" class="d-none">
+        <div class="main-container">
+            <!-- Sidebar -->
+            <nav class="sidebar">
+                <div class="sidebar-header">
+                    <a href="#" class="logo">
+                        <span class="material-icons">directions_run</span>
+                        ErrandRun
+                    </a>
+                </div>
+                
+                <div class="nav-menu">
+                    <div class="nav-item">
+                        <a href="#" class="nav-link active" data-section="user-dashboard">
+                            <span class="material-icons">dashboard</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item" id="client-nav-items">
+                        <a href="#" class="nav-link" data-section="post-errand">
+                            <span class="material-icons">add_task</span>
+                            <span>Post Errand</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item" id="runner-nav-items">
+                        <a href="#" class="nav-link" data-section="available-errands">
+                            <span class="material-icons">list_alt</span>
+                            <span>Available Errands</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item">
+                        <a href="#" class="nav-link" data-section="my-errands">
+                            <span class="material-icons">assignment</span>
+                            <span>My Errands</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item">
+                        <a href="#" class="nav-link" data-section="profile">
+                            <span class="material-icons">person</span>
+                            <span>Profile</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="user-info p-3 mt-auto" style="border-top: 1px solid rgba(255,255,255,0.1);">
+                    <div class="d-flex align-items-center">
+                        <div class="user-avatar" id="user-avatar">U</div>
+                        <div class="ms-3">
+                            <div class="text-white fw-bold" id="user-display-name"></div>
+                            <small class="text-muted" id="user-display-role"></small>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+            
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Top Bar -->
+                <div class="top-bar">
+                    <h1 id="page-title">
+                        <span class="material-icons">dashboard</span>
+                        Dashboard
+                    </h1>
+                    
+                    <div class="user-info">
+                        <div class="btn-group">
+                            <button class="btn btn-outline" onclick="refreshDashboard()">
+                                <span class="material-icons">refresh</span>
+                            </button>
+                            <button class="btn btn-danger" onclick="logout()">
+                                <span class="material-icons">logout</span>
+                                Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User Dashboard Section -->
+                <div id="user-dashboard-section" class="page-section active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">assignment</span>
+                            </div>
+                            <div class="stat-value" id="user-total-errands">0</div>
+                            <div class="stat-label">Total Errands</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">pending_actions</span>
+                            </div>
+                            <div class="stat-value" id="user-pending-errands">0</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">directions_run</span>
+                            </div>
+                            <div class="stat-value" id="user-active-errands">0</div>
+                            <div class="stat-label">Active</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">check_circle</span>
+                            </div>
+                            <div class="stat-value" id="user-completed-errands">0</div>
+                            <div class="stat-label">Completed</div>
+                        </div>
+                    </div>
+                    
+                    <div class="content-card">
+                        <h3 class="mb-4">Recent Activity</h3>
+                        <div id="user-activity-list">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading activity...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Post Errand Section -->
+                <div id="post-errand-section" class="page-section">
+                    <div class="content-card">
+                        <h3 class="mb-4">Post New Errand</h3>
+                        <form id="post-errand-form">
+                            <div class="mb-3">
+                                <label for="errand-title" class="form-label">Title</label>
+                                <input type="text" class="form-control" id="errand-title" placeholder="e.g., Grocery Shopping" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="errand-description" class="form-label">Description</label>
+                                <textarea class="form-control" id="errand-description" rows="3" placeholder="Describe what needs to be done..." required></textarea>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="errand-category" class="form-label">Category</label>
+                                        <select class="form-select" id="errand-category" required>
+                                            <option value="">Select category</option>
+                                            <option value="grocery">Grocery Shopping</option>
+                                            <option value="delivery">Package Delivery</option>
+                                            <option value="cleaning">Cleaning</option>
+                                            <option value="pet">Pet Care</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="errand-budget" class="form-label">Budget ($)</label>
+                                        <input type="number" class="form-control" id="errand-budget" placeholder="Enter your budget" required min="1">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="errand-location" class="form-label">Location</label>
+                                <input type="text" class="form-control" id="errand-location" placeholder="Enter location" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="errand-deadline" class="form-label">Deadline</label>
+                                <input type="datetime-local" class="form-control" id="errand-deadline" required>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <span class="material-icons">add_task</span>
+                                Post Errand
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Available Errands Section -->
+                <div id="available-errands-section" class="page-section">
+                    <div class="content-card">
+                        <h3 class="mb-4">Available Errands</h3>
+                        <div id="available-errands-list">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading available errands...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- My Errands Section -->
+                <div id="my-errands-section" class="page-section">
+                    <div class="content-card">
+                        <h3 class="mb-4">My Errands</h3>
+                        <div id="my-errands-list">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading your errands...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Profile Section -->
+                <div id="profile-section" class="page-section">
+                    <div class="content-card">
+                        <h3 class="mb-4">My Profile</h3>
+                        <div id="profile-info">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading profile...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <button class="mobile-nav-toggle" id="mobileNavToggle">
+            <span class="material-icons">menu</span>
+        </button>
+        
+        <div class="mobile-nav-panel" id="mobileNavPanel">
+            <a href="#" class="nav-link active" data-section="user-dashboard">
+                <span class="material-icons">dashboard</span> Dashboard
+            </a>
+            <a href="#" class="nav-link" data-section="post-errand" id="mobile-post-errand">
+                <span class="material-icons">add_task</span> Post Errand
+            </a>
+            <a href="#" class="nav-link" data-section="available-errands" id="mobile-available-errands">
+                <span class="material-icons">list_alt</span> Available Errands
+            </a>
+            <a href="#" class="nav-link" data-section="my-errands">
+                <span class="material-icons">assignment</span> My Errands
+            </a>
+            <a href="#" class="nav-link" data-section="profile">
+                <span class="material-icons">person</span> Profile
+            </a>
+            <a href="#" class="nav-link text-danger" onclick="logout()">
+                <span class="material-icons">logout</span> Logout
+            </a>
+        </div>
+    </div>
+    
+    <!-- Admin Dashboard -->
+    <div id="admin-dashboard" class="d-none">
+        <div class="main-container">
+            <!-- Sidebar -->
+            <nav class="sidebar">
+                <div class="sidebar-header">
+                    <a href="#" class="logo">
+                        <span class="material-icons">admin_panel_settings</span>
+                        Admin Panel
+                    </a>
+                </div>
+                
+                <div class="nav-menu">
+                    <div class="nav-item">
+                        <a href="#" class="nav-link active" data-section="admin-dashboard">
+                            <span class="material-icons">dashboard</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item">
+                        <a href="#" class="nav-link" data-section="admin-users">
+                            <span class="material-icons">people</span>
+                            <span>User Management</span>
+                            <span class="badge bg-danger" id="admin-verification-badge">0</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item">
+                        <a href="#" class="nav-link" data-section="admin-errands">
+                            <span class="material-icons">list_alt</span>
+                            <span>Errand Management</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item">
+                        <a href="#" class="nav-link" data-section="admin-verifications">
+                            <span class="material-icons">verified_user</span>
+                            <span>Verifications</span>
+                            <span class="badge bg-danger" id="admin-pending-badge">0</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item">
+                        <a href="#" class="nav-link" data-section="admin-notifications">
+                            <span class="material-icons">notifications</span>
+                            <span>Notifications</span>
+                        </a>
+                    </div>
+                    
+                    <div class="nav-item">
+                        <a href="#" class="nav-link" data-section="admin-settings">
+                            <span class="material-icons">settings</span>
+                            <span>Settings</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="user-info p-3 mt-auto" style="border-top: 1px solid rgba(255,255,255,0.1);">
+                    <div class="d-flex align-items-center">
+                        <div class="user-avatar">SA</div>
+                        <div class="ms-3">
+                            <div class="text-white fw-bold">Super Admin</div>
+                            <small class="text-muted" id="admin-email"></small>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+            
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Top Bar -->
+                <div class="top-bar">
+                    <h1 id="admin-page-title">
+                        <span class="material-icons">dashboard</span>
+                        Admin Dashboard
+                    </h1>
+                    
+                    <div class="user-info">
+                        <div class="btn-group">
+                            <button class="btn btn-outline" onclick="refreshAdminDashboard()">
+                                <span class="material-icons">refresh</span>
+                            </button>
+                            <button class="btn btn-danger" onclick="logout()">
+                                <span class="material-icons">logout</span>
+                                Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Admin Dashboard Section -->
+                <div id="admin-dashboard-section" class="page-section active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">people</span>
+                            </div>
+                            <div class="stat-value" id="admin-total-users">0</div>
+                            <div class="stat-label">Total Users</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">directions_run</span>
+                            </div>
+                            <div class="stat-value" id="admin-total-runners">0</div>
+                            <div class="stat-label">Runners</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">shopping_cart</span>
+                            </div>
+                            <div class="stat-value" id="admin-total-clients">0</div>
+                            <div class="stat-label">Clients</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <span class="material-icons">attach_money</span>
+                            </div>
+                            <div class="stat-value" id="admin-total-revenue">$0</div>
+                            <div class="stat-label">Total Revenue</div>
+                        </div>
+                    </div>
+                    
+                    <div class="content-card">
+                        <h3 class="mb-4">Recent Activity</h3>
+                        <div id="admin-activity-list">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading activity...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User Management Section -->
+                <div id="admin-users-section" class="page-section">
+                    <div class="content-card">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h3 class="mb-0">User Management</h3>
+                            <div class="btn-group">
+                                <button class="btn btn-outline btn-sm" onclick="filterUsers('all')">All</button>
+                                <button class="btn btn-outline btn-sm" onclick="filterUsers('runner')">Runners</button>
+                                <button class="btn btn-outline btn-sm" onclick="filterUsers('client')">Clients</button>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Joined</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-users-table">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4">
+                                            <div class="spinner"></div>
+                                            <p class="mt-3">Loading users...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Errand Management Section -->
+                <div id="admin-errands-section" class="page-section">
+                    <div class="content-card">
+                        <h3 class="mb-4">Errand Management</h3>
+                        <div id="admin-errands-list">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading errands...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Verifications Section -->
+                <div id="admin-verifications-section" class="page-section">
+                    <div class="content-card">
+                        <h3 class="mb-4">Pending Verifications</h3>
+                        <div id="admin-verifications-list">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading verifications...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Notifications Section -->
+                <div id="admin-notifications-section" class="page-section">
+                    <div class="content-card">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h3 class="mb-0">System Notifications</h3>
+                            <button class="btn btn-primary btn-sm" onclick="sendAdminNotification()">
+                                <span class="material-icons">send</span>
+                                Send Notification
+                            </button>
+                        </div>
+                        <div id="admin-notifications-list">
+                            <div class="text-center py-4">
+                                <div class="spinner"></div>
+                                <p class="mt-3">Loading notifications...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Settings Section -->
+                <div id="admin-settings-section" class="page-section">
+                    <div class="content-card">
+                        <h3 class="mb-4">System Settings</h3>
+                        <form id="admin-settings-form">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Platform Name</label>
+                                        <input type="text" class="form-control" id="platform-name" value="ErrandRun">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Commission Rate (%)</label>
+                                        <input type="number" class="form-control" id="commission-rate" value="15" min="0" max="50">
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Admin Email</label>
+                                        <input type="email" class="form-control" id="admin-email-display" value="shamboshaery8@gmail.com" readonly>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">New Password</label>
+                                        <input type="password" class="form-control" id="admin-new-password" placeholder="Enter new password">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <span class="material-icons">save</span>
+                                Save Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <button class="mobile-nav-toggle" id="adminMobileNavToggle">
+            <span class="material-icons">menu</span>
+        </button>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBc922FpD6gJke5n37z50CnxtWlVyllA20",
+            authDomain: "creativetutorial-a6564.firebaseapp.com",
+            databaseURL: "https://creativetutorial-a6564-default-rtdb.firebaseio.com",
+            projectId: "creativetutorial-a6564",
+            storageBucket: "creativetutorial-a6564.appspot.com",
+            messagingSenderId: "1079758336645",
+            appId: "1:1079758336645:web:f6eb0471b48b0550eaefec",
+            measurementId: "G-LQT92GJWLV"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        // Global state
+        let currentUser = null;
+        let userData = null;
+        let isAdmin = false;
+        let userRole = null;
+
+        // DOM Ready
+        $(document).ready(function() {
+            // Initialize navigation
+            initNavigation();
+            
+            // Initialize forms
+            initForms();
+            
+            // Initialize Firebase auth state listener
+            checkAuthState();
+            
+            // Auto-login for demo (comment out for production)
+            setTimeout(() => {
+                if (!currentUser && window.location.hash !== '#nologin') {
+                    // Auto-login admin for demo
+                    // login('shamboshaery8@gmail.com', 'Shacksboy@7');
+                }
+            }, 1000);
+        });
+
+        // Initialize Navigation
+        function initNavigation() {
+            // Mobile navigation toggle
+            $('#mobileNavToggle').click(function() {
+                $('#mobileNavPanel').toggle();
+            });
+            
+            $('#adminMobileNavToggle').click(function() {
+                $('.sidebar').toggleClass('active');
+            });
+            
+            // Close mobile panel when clicking outside
+            $(document).click(function(e) {
+                if (!$(e.target).closest('#mobileNavPanel, #mobileNavToggle').length) {
+                    $('#mobileNavPanel').hide();
+                }
+            });
+            
+            // Sidebar navigation for user dashboard
+            $('#user-dashboard .nav-link').click(function(e) {
+                e.preventDefault();
+                const section = $(this).data('section');
+                showUserSection(section);
+                $('#mobileNavPanel').hide();
+            });
+            
+            // Sidebar navigation for admin dashboard
+            $('#admin-dashboard .nav-link').click(function(e) {
+                e.preventDefault();
+                const section = $(this).data('section');
+                showAdminSection(section);
+            });
+        }
+
+        // Initialize Forms
+        function initForms() {
+            // Registration form
+            $('#registration-form').submit(function(e) {
+                e.preventDefault();
+                registerUser();
+            });
+            
+            // Login form
+            $('#login-form').submit(function(e) {
+                e.preventDefault();
+                const email = $('#login-email').val();
+                const password = $('#login-password').val();
+                login(email, password);
+            });
+            
+            // Admin login form
+            $('#admin-login-form').submit(function(e) {
+                e.preventDefault();
+                const email = $('#admin-login-email').val();
+                const password = $('#admin-login-password').val();
+                login(email, password);
+            });
+            
+            // Post errand form
+            $('#post-errand-form').submit(function(e) {
+                e.preventDefault();
+                postErrand();
+            });
+            
+            // Admin settings form
+            $('#admin-settings-form').submit(function(e) {
+                e.preventDefault();
+                saveAdminSettings();
+            });
+        }
+
+        // Authentication Functions
+        function checkAuthState() {
+            auth.onAuthStateChanged(function(user) {
+                if (user) {
+                    currentUser = user;
+                    checkUserRole(user.uid);
+                } else {
+                    // No user is signed in
+                    showLanding();
+                }
+            });
+        }
+
+        function checkUserRole(uid) {
+            // Check if user is admin
+            database.ref('admins/' + uid).once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        // User is admin
+                        isAdmin = true;
+                        userRole = 'admin';
+                        loadAdminData();
+                        showAdminDashboard();
+                    } else {
+                        // Check regular user data
+                        database.ref('users/' + uid).once('value')
+                            .then((userSnapshot) => {
+                                if (userSnapshot.exists()) {
+                                    userData = userSnapshot.val();
+                                    userRole = userData.role;
+                                    loadUserData();
+                                    showUserDashboard();
+                                } else {
+                                    // User data doesn't exist, log them out
+                                    logout();
+                                }
+                            })
+                            .catch((error) => {
+                                console.error("Error loading user data:", error);
+                                showToast("Error loading user data", "error");
+                            });
+                    }
+                })
+                .catch((error) => {
+                    console.error("Error checking admin status:", error);
+                });
+        }
+
+        function registerUser() {
+            const name = $('#reg-name').val();
+            const email = $('#reg-email').val();
+            const password = $('#reg-password').val();
+            const confirmPassword = $('#reg-confirm-password').val();
+            const phone = $('#reg-phone').val();
+            const address = $('#reg-address').val();
+            const role = $('#reg-role').val();
+            const vehicle = $('#reg-vehicle').val();
+            
+            // Validation
+            if (password !== confirmPassword) {
+                showRegError("Passwords don't match");
+                return;
+            }
+            
+            if (password.length < 6) {
+                showRegError("Password must be at least 6 characters");
+                return;
+            }
+            
+            showLoading();
+            
+            // Create user in Firebase Auth
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    
+                    // Prepare user data for database
+                    const userData = {
+                        name: name,
+                        email: email,
+                        phone: phone,
+                        address: address,
+                        role: role,
+                        status: role === 'runner' ? 'pending' : 'active',
+                        createdAt: firebase.database.ServerValue.TIMESTAMP,
+                        verified: role === 'client' // Clients are auto-verified
+                    };
+                    
+                    // Add vehicle info for runners
+                    if (role === 'runner') {
+                        userData.vehicle = vehicle;
+                        userData.verificationStatus = 'pending';
+                    }
+                    
+                    // Save user data to database
+                    database.ref('users/' + user.uid).set(userData)
+                        .then(() => {
+                            hideLoading();
+                            
+                            // Create notification for admin if runner
+                            if (role === 'runner') {
+                                const notification = {
+                                    type: 'verification',
+                                    title: 'New Runner Registration',
+                                    message: `${name} has registered as a runner and needs verification.`,
+                                    userId: user.uid,
+                                    createdAt: firebase.database.ServerValue.TIMESTAMP,
+                                    read: false
+                                };
+                                
+                                database.ref('notifications').push(notification);
+                            }
+                            
+                            showToast(`Registration successful! ${role === 'runner' ? 'Your account is pending verification.' : 'You can now post errands.'}`, 'success');
+                            
+                            // Auto-login after registration
+                            login(email, password);
+                        })
+                        .catch((error) => {
+                            hideLoading();
+                            showRegError(error.message);
+                        });
+                })
+                .catch((error) => {
+                    hideLoading();
+                    showRegError(error.message);
+                });
+        }
+
+        function login(email, password) {
+            showLoading();
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    hideLoading();
+                    // Auth state listener will handle the rest
+                })
+                .catch((error) => {
+                    hideLoading();
+                    
+                    if (email === 'shamboshaery8@gmail.com') {
+                        showAdminLoginError(error.message);
+                    } else {
+                        showLoginError(error.message);
+                    }
+                });
+        }
+
+        function logout() {
+            showLoading();
+            auth.signOut()
+                .then(() => {
+                    hideLoading();
+                    currentUser = null;
+                    userData = null;
+                    isAdmin = false;
+                    userRole = null;
+                    showLanding();
+                })
+                .catch((error) => {
+                    hideLoading();
+                    console.error("Logout error:", error);
+                });
+        }
+
+        // Page Navigation Functions
+        function showLanding() {
+            hideAllPages();
+            $('#landing-page').removeClass('d-none');
+        }
+
+        function showRegistration(role) {
+            hideAllPages();
+            $('#registration-page').removeClass('d-none');
+            
+            // Set role-specific content
+            $('#reg-role').val(role);
+            
+            if (role === 'runner') {
+                $('#reg-title').text('Become a Runner');
+                $('#reg-subtitle').text('Sign up to start earning by running errands');
+                $('#reg-role-icon').removeClass('client-icon').addClass('runner-icon');
+                $('#reg-role-icon .material-icons').text('directions_run');
+                $('#runner-fields').removeClass('d-none');
+            } else {
+                $('#reg-title').text('Sign Up as Client');
+                $('#reg-subtitle').text('Create an account to post errands');
+                $('#reg-role-icon').removeClass('runner-icon').addClass('client-icon');
+                $('#reg-role-icon .material-icons').text('shopping_cart');
+                $('#runner-fields').addClass('d-none');
+            }
+            
+            // Clear form
+            $('#registration-form')[0].reset();
+            $('#reg-error').addClass('d-none');
+        }
+
+        function showLogin() {
+            hideAllPages();
+            $('#login-page').removeClass('d-none');
+            $('#login-form')[0].reset();
+            $('#login-error').addClass('d-none');
+        }
+
+        function showAdminLogin() {
+            hideAllPages();
+            $('#admin-login-page').removeClass('d-none');
+            $('#admin-login-error').addClass('d-none');
+        }
+
+        function showUserDashboard() {
+            hideAllPages();
+            $('#user-dashboard').removeClass('d-none');
+            
+            // Update user info
+            if (userData) {
+                $('#user-display-name').text(userData.name);
+                $('#user-display-role').text(userData.role === 'runner' ? 'Errand Runner' : 'Client');
+                $('#user-avatar').text(userData.name.charAt(0).toUpperCase());
+                
+                // Show/hide navigation items based on role
+                if (userData.role === 'client') {
+                    $('#client-nav-items').removeClass('d-none');
+                    $('#runner-nav-items').addClass('d-none');
+                    $('#mobile-post-errand').removeClass('d-none');
+                    $('#mobile-available-errands').addClass('d-none');
+                } else {
+                    $('#client-nav-items').addClass('d-none');
+                    $('#runner-nav-items').removeClass('d-none');
+                    $('#mobile-post-errand').addClass('d-none');
+                    $('#mobile-available-errands').removeClass('d-none');
+                }
+            }
+            
+            // Load initial data
+            loadUserDashboardData();
+        }
+
+        function showAdminDashboard() {
+            hideAllPages();
+            $('#admin-dashboard').removeClass('d-none');
+            $('#admin-email').text(currentUser.email);
+            
+            // Load admin data
+            loadAdminDashboardData();
+        }
+
+        function hideAllPages() {
+            $('.landing-container, #registration-page, #login-page, #admin-login-page, #user-dashboard, #admin-dashboard').addClass('d-none');
+        }
+
+        // User Dashboard Functions
+        function showUserSection(sectionId) {
+            // Update active nav link
+            $('#user-dashboard .nav-link').removeClass('active');
+            $(`#user-dashboard .nav-link[data-section="${sectionId}"]`).addClass('active');
+            
+            // Update page title
+            const titles = {
+                'user-dashboard': 'Dashboard',
+                'post-errand': 'Post Errand',
+                'available-errands': 'Available Errands',
+                'my-errands': 'My Errands',
+                'profile': 'Profile'
+            };
+            
+            $('#page-title').html(`
+                <span class="material-icons">${getSectionIcon(sectionId)}</span>
+                ${titles[sectionId]}
+            `);
+            
+            // Show section
+            $('.page-section').removeClass('active');
+            $(`#${sectionId}-section`).addClass('active');
+            
+            // Load section data
+            switch(sectionId) {
+                case 'user-dashboard':
+                    loadUserDashboardData();
+                    break;
+                case 'available-errands':
+                    loadAvailableErrands();
+                    break;
+                case 'my-errands':
+                    loadMyErrands();
+                    break;
+                case 'profile':
+                    loadProfile();
+                    break;
+            }
+        }
+
+        // Admin Dashboard Functions
+        function showAdminSection(sectionId) {
+            // Update active nav link
+            $('#admin-dashboard .nav-link').removeClass('active');
+            $(`#admin-dashboard .nav-link[data-section="${sectionId}"]`).addClass('active');
+            
+            // Update page title
+            const titles = {
+                'admin-dashboard': 'Dashboard',
+                'admin-users': 'User Management',
+                'admin-errands': 'Errand Management',
+                'admin-verifications': 'Verifications',
+                'admin-notifications': 'Notifications',
+                'admin-settings': 'Settings'
+            };
+            
+            $('#admin-page-title').html(`
+                <span class="material-icons">${getAdminSectionIcon(sectionId)}</span>
+                ${titles[sectionId]}
+            `);
+            
+            // Show section
+            $('.page-section').removeClass('active');
+            $(`#${sectionId}-section`).addClass('active');
+            
+            // Load section data
+            switch(sectionId) {
+                case 'admin-dashboard':
+                    loadAdminDashboardData();
+                    break;
+                case 'admin-users':
+                    loadAdminUsers();
+                    break;
+                case 'admin-errands':
+                    loadAdminErrands();
+                    break;
+                case 'admin-verifications':
+                    loadAdminVerifications();
+                    break;
+                case 'admin-notifications':
+                    loadAdminNotifications();
+                    break;
+            }
+        }
+
+        // Data Loading Functions
+        function loadUserData() {
+            if (!currentUser) return;
+            
+            // Load user data from database
+            database.ref('users/' + currentUser.uid).on('value', (snapshot) => {
+                if (snapshot.exists()) {
+                    userData = snapshot.val();
+                    updateUserUI();
+                }
+            });
+        }
+
+        function loadUserDashboardData() {
+            if (!currentUser) return;
+            
+            // Load user's errand stats
+            database.ref('errands').orderByChild('userId').equalTo(currentUser.uid).once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        const errands = snapshot.val();
+                        let total = 0, pending = 0, active = 0, completed = 0;
+                        
+                        Object.values(errands).forEach(errand => {
+                            total++;
+                            if (errand.status === 'pending') pending++;
+                            else if (errand.status === 'active') active++;
+                            else if (errand.status === 'completed') completed++;
+                        });
+                        
+                        $('#user-total-errands').text(total);
+                        $('#user-pending-errands').text(pending);
+                        $('#user-active-errands').text(active);
+                        $('#user-completed-errands').text(completed);
+                    }
+                });
+            
+            // Load recent activity
+            loadUserActivity();
+        }
+
+        function loadAvailableErrands() {
+            if (!currentUser || userRole !== 'runner') return;
+            
+            // Load available errands (pending errands)
+            database.ref('errands').orderByChild('status').equalTo('pending').once('value')
+                .then((snapshot) => {
+                    const container = $('#available-errands-list');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<div class="alert alert-info">No available errands at the moment.</div>');
+                        return;
+                    }
+                    
+                    const errands = snapshot.val();
+                    let html = '';
+                    
+                    Object.entries(errands).forEach(([id, errand]) => {
+                        html += `
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">${errand.title}</h5>
+                                    <p class="card-text">${errand.description}</p>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p class="mb-1"><strong>Budget:</strong> $${errand.budget}</p>
+                                            <p class="mb-1"><strong>Location:</strong> ${errand.location}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p class="mb-1"><strong>Deadline:</strong> ${new Date(errand.deadline).toLocaleString()}</p>
+                                            <p class="mb-1"><strong>Category:</strong> ${errand.category}</p>
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-success btn-sm mt-2" onclick="acceptErrand('${id}')">
+                                        <span class="material-icons">check</span>
+                                        Accept Errand
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.html(html);
+                });
+        }
+
+        function loadMyErrands() {
+            if (!currentUser) return;
+            
+            // Load user's errands
+            database.ref('errands').orderByChild(userRole === 'client' ? 'userId' : 'runnerId').equalTo(currentUser.uid).once('value')
+                .then((snapshot) => {
+                    const container = $('#my-errands-list');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<div class="alert alert-info">No errands found.</div>');
+                        return;
+                    }
+                    
+                    const errands = snapshot.val();
+                    let html = '';
+                    
+                    Object.entries(errands).forEach(([id, errand]) => {
+                        const statusBadge = getStatusBadge(errand.status);
+                        
+                        html += `
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5 class="card-title">${errand.title}</h5>
+                                            <p class="card-text">${errand.description}</p>
+                                        </div>
+                                        <span class="badge ${statusBadge.class}">${statusBadge.text}</span>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <p class="mb-1"><strong>Budget:</strong> $${errand.budget}</p>
+                                            <p class="mb-1"><strong>Location:</strong> ${errand.location}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p class="mb-1"><strong>Deadline:</strong> ${new Date(errand.deadline).toLocaleString()}</p>
+                                            <p class="mb-1"><strong>Category:</strong> ${errand.category}</p>
+                                        </div>
+                                    </div>
+                                    ${getErrandActions(id, errand)}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.html(html);
+                });
+        }
+
+        function loadProfile() {
+            if (!userData) return;
+            
+            const container = $('#profile-info');
+            const statusBadge = userData.status === 'active' ? 
+                '<span class="badge badge-success">Active</span>' : 
+                '<span class="badge badge-warning">Pending Verification</span>';
+            
+            const html = `
+                <div class="row">
+                    <div class="col-md-4 text-center mb-4">
+                        <div class="user-avatar mx-auto mb-3" style="width: 100px; height: 100px; font-size: 36px;">
+                            ${userData.name.charAt(0).toUpperCase()}
+                        </div>
+                        <h4>${userData.name}</h4>
+                        <p>${userData.role === 'runner' ? 'Errand Runner' : 'Client'}</p>
+                        ${statusBadge}
+                    </div>
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Email:</strong></label>
+                            <p>${userData.email}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Phone:</strong></label>
+                            <p>${userData.phone}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Address:</strong></label>
+                            <p>${userData.address}</p>
+                        </div>
+                        ${userData.vehicle ? `
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Vehicle:</strong></label>
+                                <p>${userData.vehicle}</p>
+                            </div>
+                        ` : ''}
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Member Since:</strong></label>
+                            <p>${new Date(userData.createdAt).toLocaleDateString()}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.html(html);
+        }
+
+        function loadUserActivity() {
+            if (!currentUser) return;
+            
+            // Load recent activity for user
+            database.ref('activity').orderByChild('userId').equalTo(currentUser.uid).limitToLast(5).once('value')
+                .then((snapshot) => {
+                    const container = $('#user-activity-list');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<div class="alert alert-info">No recent activity.</div>');
+                        return;
+                    }
+                    
+                    const activities = snapshot.val();
+                    let html = '';
+                    
+                    Object.values(activities).forEach(activity => {
+                        html += `
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="me-3">
+                                    <span class="material-icons text-${activity.type}">${getActivityIcon(activity.type)}</span>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <p class="mb-1">${activity.message}</p>
+                                    <small class="text-muted">${new Date(activity.timestamp).toLocaleString()}</small>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.html(html);
+                });
+        }
+
+        // Admin Data Loading Functions
+        function loadAdminData() {
+            // Setup real-time listeners for admin data
+            database.ref('users').on('value', (snapshot) => {
+                updateAdminStats(snapshot);
+            });
+            
+            database.ref('errands').on('value', (snapshot) => {
+                updateAdminErrandStats(snapshot);
+            });
+            
+            database.ref('notifications').on('value', (snapshot) => {
+                updateNotificationBadges(snapshot);
+            });
+        }
+
+        function loadAdminDashboardData() {
+            // Load admin dashboard data
+            database.ref('users').once('value')
+                .then((snapshot) => {
+                    updateAdminStats(snapshot);
+                });
+            
+            loadAdminActivity();
+        }
+
+        function loadAdminUsers() {
+            database.ref('users').once('value')
+                .then((snapshot) => {
+                    const container = $('#admin-users-table');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<tr><td colspan="6" class="text-center">No users found.</td></tr>');
+                        return;
+                    }
+                    
+                    const users = snapshot.val();
+                    let html = '';
+                    
+                    Object.entries(users).forEach(([id, user]) => {
+                        const roleBadge = user.role === 'runner' ? 'badge-success' : 'badge-primary';
+                        const statusBadge = user.status === 'active' ? 'badge-success' : 'badge-warning';
+                        
+                        html += `
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar me-2">${user.name.charAt(0).toUpperCase()}</div>
+                                        <div>
+                                            <div class="fw-bold">${user.name}</div>
+                                            <small class="text-muted">ID: ${id.substring(0, 8)}...</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>${user.email}</td>
+                                <td><span class="badge ${roleBadge}">${user.role}</span></td>
+                                <td><span class="badge ${statusBadge}">${user.status}</span></td>
+                                <td>${new Date(user.createdAt).toLocaleDateString()}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline" onclick="viewUserDetails('${id}')" title="View">
+                                        <span class="material-icons">visibility</span>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline" onclick="toggleUserStatus('${id}', '${user.status}')" title="${user.status === 'active' ? 'Deactivate' : 'Activate'}">
+                                        <span class="material-icons">${user.status === 'active' ? 'block' : 'check'}</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    container.html(html);
+                });
+        }
+
+        function loadAdminErrands() {
+            database.ref('errands').once('value')
+                .then((snapshot) => {
+                    const container = $('#admin-errands-list');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<div class="alert alert-info">No errands found.</div>');
+                        return;
+                    }
+                    
+                    const errands = snapshot.val();
+                    let html = '';
+                    
+                    Object.entries(errands).forEach(([id, errand]) => {
+                        const statusBadge = getStatusBadge(errand.status);
+                        
+                        html += `
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5 class="card-title">${errand.title}</h5>
+                                            <p class="card-text">${errand.description}</p>
+                                        </div>
+                                        <span class="badge ${statusBadge.class}">${statusBadge.text}</span>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-4">
+                                            <p class="mb-1"><strong>Budget:</strong> $${errand.budget}</p>
+                                            <p class="mb-1"><strong>Client:</strong> ${errand.clientName || 'Unknown'}</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <p class="mb-1"><strong>Runner:</strong> ${errand.runnerName || 'Not assigned'}</p>
+                                            <p class="mb-1"><strong>Category:</strong> ${errand.category}</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <p class="mb-1"><strong>Deadline:</strong> ${new Date(errand.deadline).toLocaleString()}</p>
+                                            <p class="mb-1"><strong>Created:</strong> ${new Date(errand.createdAt).toLocaleString()}</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button class="btn btn-sm btn-outline" onclick="viewErrandDetails('${id}')">
+                                            <span class="material-icons">visibility</span> View Details
+                                        </button>
+                                        ${errand.status === 'pending' ? `
+                                            <button class="btn btn-sm btn-success" onclick="assignErrandManually('${id}')">
+                                                <span class="material-icons">person_add</span> Assign Runner
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.html(html);
+                });
+        }
+
+        function loadAdminVerifications() {
+            database.ref('users').orderByChild('status').equalTo('pending').once('value')
+                .then((snapshot) => {
+                    const container = $('#admin-verifications-list');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<div class="alert alert-info">No pending verifications.</div>');
+                        return;
+                    }
+                    
+                    const users = snapshot.val();
+                    let html = '';
+                    
+                    Object.entries(users).forEach(([id, user]) => {
+                        html += `
+                            <div class="card mb-3 border-warning">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5 class="card-title">${user.name}</h5>
+                                            <p class="mb-1"><strong>Email:</strong> ${user.email}</p>
+                                            <p class="mb-1"><strong>Phone:</strong> ${user.phone}</p>
+                                            <p class="mb-1"><strong>Address:</strong> ${user.address}</p>
+                                            ${user.vehicle ? `<p class="mb-1"><strong>Vehicle:</strong> ${user.vehicle}</p>` : ''}
+                                            <p class="mb-0"><strong>Applied:</strong> ${new Date(user.createdAt).toLocaleString()}</p>
+                                        </div>
+                                        <div class="btn-group">
+                                            <button class="btn btn-success" onclick="verifyUser('${id}', true)">
+                                                <span class="material-icons">check</span> Approve
+                                            </button>
+                                            <button class="btn btn-danger" onclick="verifyUser('${id}', false)">
+                                                <span class="material-icons">close</span> Reject
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.html(html);
+                    
+                    // Update badge
+                    $('#admin-pending-badge').text(Object.keys(users).length);
+                });
+        }
+
+        function loadAdminNotifications() {
+            database.ref('notifications').orderByChild('createdAt').limitToLast(20).once('value')
+                .then((snapshot) => {
+                    const container = $('#admin-notifications-list');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<div class="alert alert-info">No notifications.</div>');
+                        return;
+                    }
+                    
+                    const notifications = snapshot.val();
+                    let html = '';
+                    
+                    Object.entries(notifications).forEach(([id, notification]) => {
+                        const alertClass = notification.type === 'verification' ? 'alert-warning' : 'alert-info';
+                        
+                        html += `
+                            <div class="alert ${alertClass} ${notification.read ? '' : 'border-start border-4 border-primary'}">
+                                <div class="d-flex">
+                                    <span class="material-icons me-3">${getNotificationIcon(notification.type)}</span>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between">
+                                            <h6 class="mb-1">${notification.title}</h6>
+                                            <small class="text-muted">${new Date(notification.createdAt).toLocaleString()}</small>
+                                        </div>
+                                        <p class="mb-0">${notification.message}</p>
+                                        ${!notification.read ? `
+                                            <div class="mt-2">
+                                                <button class="btn btn-sm btn-outline-primary" onclick="markNotificationAsRead('${id}')">
+                                                    <span class="material-icons">check</span> Mark as Read
+                                                </button>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.html(html);
+                });
+        }
+
+        function loadAdminActivity() {
+            database.ref('activity').orderByChild('timestamp').limitToLast(10).once('value')
+                .then((snapshot) => {
+                    const container = $('#admin-activity-list');
+                    
+                    if (!snapshot.exists()) {
+                        container.html('<div class="alert alert-info">No recent activity.</div>');
+                        return;
+                    }
+                    
+                    const activities = snapshot.val();
+                    let html = '';
+                    
+                    Object.values(activities).reverse().forEach(activity => {
+                        html += `
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="me-3">
+                                    <span class="material-icons text-${activity.type}">${getActivityIcon(activity.type)}</span>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <p class="mb-1">${activity.message}</p>
+                                    <small class="text-muted">${new Date(activity.timestamp).toLocaleString()}</small>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.html(html);
+                });
+        }
+
+        // Action Functions
+        function postErrand() {
+            if (!currentUser || userRole !== 'client') return;
+            
+            const title = $('#errand-title').val();
+            const description = $('#errand-description').val();
+            const category = $('#errand-category').val();
+            const budget = $('#errand-budget').val();
+            const location = $('#errand-location').val();
+            const deadline = $('#errand-deadline').val();
+            
+            const errand = {
+                title: title,
+                description: description,
+                category: category,
+                budget: parseFloat(budget),
+                location: location,
+                deadline: new Date(deadline).getTime(),
+                userId: currentUser.uid,
+                clientName: userData.name,
+                status: 'pending',
+                createdAt: firebase.database.ServerValue.TIMESTAMP
+            };
+            
+            showLoading();
+            
+            database.ref('errands').push(errand)
+                .then(() => {
+                    hideLoading();
+                    
+                    // Create activity log
+                    const activity = {
+                        type: 'success',
+                        message: `Posted new errand: ${title}`,
+                        userId: currentUser.uid,
+                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                    };
+                    
+                    database.ref('activity').push(activity);
+                    
+                    // Create notification for admin
+                    const notification = {
+                        type: 'new_errand',
+                        title: 'New Errand Posted',
+                        message: `${userData.name} posted a new errand: ${title}`,
+                        userId: currentUser.uid,
+                        createdAt: firebase.database.ServerValue.TIMESTAMP,
+                        read: false
+                    };
+                    
+                    database.ref('notifications').push(notification);
+                    
+                    showToast('Errand posted successfully!', 'success');
+                    $('#post-errand-form')[0].reset();
+                    showUserSection('user-dashboard');
+                })
+                .catch((error) => {
+                    hideLoading();
+                    showToast('Error posting errand: ' + error.message, 'error');
+                });
+        }
+
+        function acceptErrand(errandId) {
+            if (!currentUser || userRole !== 'runner') return;
+            
+            showLoading();
+            
+            // Update errand with runner info
+            const updates = {
+                runnerId: currentUser.uid,
+                runnerName: userData.name,
+                status: 'active',
+                acceptedAt: firebase.database.ServerValue.TIMESTAMP
+            };
+            
+            database.ref('errands/' + errandId).update(updates)
+                .then(() => {
+                    hideLoading();
+                    
+                    // Create activity log
+                    const activity = {
+                        type: 'success',
+                        message: `Accepted errand: ${errandId.substring(0, 8)}...`,
+                        userId: currentUser.uid,
+                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                    };
+                    
+                    database.ref('activity').push(activity);
+                    
+                    // Create notification for client
+                    database.ref('errands/' + errandId).once('value')
+                        .then((snapshot) => {
+                            const errand = snapshot.val();
+                            
+                            const notification = {
+                                type: 'errand_accepted',
+                                title: 'Errand Accepted',
+                                message: `${userData.name} has accepted your errand: ${errand.title}`,
+                                userId: errand.userId,
+                                createdAt: firebase.database.ServerValue.TIMESTAMP,
+                                read: false
+                            };
+                            
+                            database.ref('notifications').push(notification);
+                        });
+                    
+                    showToast('Errand accepted successfully!', 'success');
+                    loadAvailableErrands();
+                })
+                .catch((error) => {
+                    hideLoading();
+                    showToast('Error accepting errand: ' + error.message, 'error');
+                });
+        }
+
+        function verifyUser(userId, approve) {
+            const updates = {
+                status: approve ? 'active' : 'rejected',
+                verifiedAt: firebase.database.ServerValue.TIMESTAMP,
+                verifiedBy: currentUser.email
+            };
+            
+            database.ref('users/' + userId).update(updates)
+                .then(() => {
+                    // Create notification for user
+                    database.ref('users/' + userId).once('value')
+                        .then((snapshot) => {
+                            const user = snapshot.val();
+                            
+                            const notification = {
+                                type: 'verification',
+                                title: approve ? 'Account Verified' : 'Account Rejected',
+                                message: approve ? 
+                                    'Your account has been verified. You can now start accepting errands!' :
+                                    'Your account verification has been rejected. Please contact support.',
+                                userId: userId,
+                                createdAt: firebase.database.ServerValue.TIMESTAMP,
+                                read: false
+                            };
+                            
+                            database.ref('notifications').push(notification);
+                            
+                            // Create activity log
+                            const activity = {
+                                type: approve ? 'success' : 'error',
+                                message: `${approve ? 'Approved' : 'Rejected'} verification for ${user.name}`,
+                                userId: currentUser.uid,
+                                timestamp: firebase.database.ServerValue.TIMESTAMP
+                            };
+                            
+                            database.ref('activity').push(activity);
+                        });
+                    
+                    showToast(`User ${approve ? 'approved' : 'rejected'} successfully!`, 'success');
+                    loadAdminVerifications();
+                })
+                .catch((error) => {
+                    showToast('Error: ' + error.message, 'error');
+                });
+        }
+
+        function markNotificationAsRead(notificationId) {
+            database.ref('notifications/' + notificationId).update({ read: true })
+                .then(() => {
+                    loadAdminNotifications();
+                });
+        }
+
+        function sendAdminNotification() {
+            const title = prompt('Enter notification title:');
+            if (!title) return;
+            
+            const message = prompt('Enter notification message:');
+            if (!message) return;
+            
+            const type = prompt('Enter notification type (info, warning, success, error):', 'info');
+            
+            const notification = {
+                type: type,
+                title: title,
+                message: message,
+                createdAt: firebase.database.ServerValue.TIMESTAMP,
+                read: false,
+                sentBy: currentUser.email
+            };
+            
+            database.ref('notifications').push(notification)
+                .then(() => {
+                    showToast('Notification sent to all users!', 'success');
+                })
+                .catch((error) => {
+                    showToast('Error: ' + error.message, 'error');
+                });
+        }
+
+        function saveAdminSettings() {
+            const platformName = $('#platform-name').val();
+            const commissionRate = $('#commission-rate').val();
+            const newPassword = $('#admin-new-password').val();
+            
+            // Save platform settings
+            const settings = {
+                platformName: platformName,
+                commissionRate: parseFloat(commissionRate),
+                updatedAt: firebase.database.ServerValue.TIMESTAMP,
+                updatedBy: currentUser.email
+            };
+            
+            database.ref('settings').set(settings)
+                .then(() => {
+                    if (newPassword) {
+                        // Update admin password
+                        currentUser.updatePassword(newPassword)
+                            .then(() => {
+                                showToast('Settings and password updated successfully!', 'success');
+                                $('#admin-new-password').val('');
+                            })
+                            .catch((error) => {
+                                showToast('Settings saved but password update failed: ' + error.message, 'error');
+                            });
+                    } else {
+                        showToast('Settings saved successfully!', 'success');
+                    }
+                })
+                .catch((error) => {
+                    showToast('Error: ' + error.message, 'error');
+                });
+        }
+
+        // Utility Functions
+        function updateAdminStats(snapshot) {
+            if (!snapshot.exists()) {
+                $('#admin-total-users').text('0');
+                $('#admin-total-runners').text('0');
+                $('#admin-total-clients').text('0');
+                return;
+            }
+            
+            const users = snapshot.val();
+            let total = 0, runners = 0, clients = 0;
+            
+            Object.values(users).forEach(user => {
+                total++;
+                if (user.role === 'runner') runners++;
+                else if (user.role === 'client') clients++;
+            });
+            
+            $('#admin-total-users').text(total);
+            $('#admin-total-runners').text(runners);
+            $('#admin-total-clients').text(clients);
+        }
+
+        function updateAdminErrandStats(snapshot) {
+            if (!snapshot.exists()) {
+                // Calculate revenue (for demo purposes)
+                let revenue = 0;
+                database.ref('transactions').once('value')
+                    .then((transactionSnapshot) => {
+                        if (transactionSnapshot.exists()) {
+                            const transactions = transactionSnapshot.val();
+                            Object.values(transactions).forEach(transaction => {
+                                revenue += parseFloat(transaction.amount || 0);
+                            });
+                        }
+                        $('#admin-total-revenue').text('$' + revenue.toFixed(2));
+                    });
+                return;
+            }
+            
+            // In a real app, you would calculate revenue from completed errands
+            $('#admin-total-revenue').text('$0.00'); // Placeholder
+        }
+
+        function updateNotificationBadges(snapshot) {
+            if (!snapshot.exists()) {
+                $('#admin-verification-badge').text('0');
+                return;
+            }
+            
+            const notifications = snapshot.val();
+            let unreadCount = 0;
+            
+            Object.values(notifications).forEach(notification => {
+                if (!notification.read) unreadCount++;
+            });
+            
+            $('#admin-verification-badge').text(unreadCount);
+        }
+
+        function updateUserUI() {
+            if (!userData) return;
+            
+            // Update UI elements with user data
+            $('#user-display-name').text(userData.name);
+            $('#user-display-role').text(userData.role === 'runner' ? 'Errand Runner' : 'Client');
+            $('#user-avatar').text(userData.name.charAt(0).toUpperCase());
+        }
+
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'pending': return { class: 'badge-warning', text: 'Pending' };
+                case 'active': return { class: 'badge-primary', text: 'Active' };
+                case 'completed': return { class: 'badge-success', text: 'Completed' };
+                case 'cancelled': return { class: 'badge-danger', text: 'Cancelled' };
+                default: return { class: 'badge-secondary', text: status };
+            }
+        }
+
+        function getErrandActions(errandId, errand) {
+            if (userRole === 'client') {
+                if (errand.status === 'pending') {
+                    return `
+                        <div class="mt-3">
+                            <button class="btn btn-sm btn-outline" onclick="editErrand('${errandId}')">
+                                <span class="material-icons">edit</span> Edit
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="cancelErrand('${errandId}')">
+                                <span class="material-icons">cancel</span> Cancel
+                            </button>
+                        </div>
+                    `;
+                } else if (errand.status === 'active') {
+                    return `
+                        <div class="mt-3">
+                            <button class="btn btn-sm btn-success" onclick="completeErrand('${errandId}')">
+                                <span class="material-icons">check</span> Mark Complete
+                            </button>
+                        </div>
+                    `;
+                }
+            } else if (userRole === 'runner') {
+                if (errand.status === 'active') {
+                    return `
+                        <div class="mt-3">
+                            <button class="btn btn-sm btn-success" onclick="completeErrand('${errandId}')">
+                                <span class="material-icons">check</span> Mark Complete
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+            return '';
+        }
+
+        function getSectionIcon(sectionId) {
+            const icons = {
+                'user-dashboard': 'dashboard',
+                'post-errand': 'add_task',
+                'available-errands': 'list_alt',
+                'my-errands': 'assignment',
+                'profile': 'person'
+            };
+            return icons[sectionId] || 'dashboard';
+        }
+
+        function getAdminSectionIcon(sectionId) {
+            const icons = {
+                'admin-dashboard': 'dashboard',
+                'admin-users': 'people',
+                'admin-errands': 'list_alt',
+                'admin-verifications': 'verified_user',
+                'admin-notifications': 'notifications',
+                'admin-settings': 'settings'
+            };
+            return icons[sectionId] || 'dashboard';
+        }
+
+        function getActivityIcon(type) {
+            const icons = {
+                'success': 'check_circle',
+                'error': 'error',
+                'warning': 'warning',
+                'info': 'info'
+            };
+            return icons[type] || 'info';
+        }
+
+        function getNotificationIcon(type) {
+            const icons = {
+                'verification': 'verified_user',
+                'new_errand': 'add_task',
+                'errand_accepted': 'check_circle',
+                'info': 'info',
+                'warning': 'warning',
+                'error': 'error',
+                'success': 'check_circle'
+            };
+            return icons[type] || 'info';
+        }
+
+        function refreshDashboard() {
+            if (isAdmin) {
+                refreshAdminDashboard();
+            } else {
+                loadUserDashboardData();
+                showToast('Dashboard refreshed!', 'success');
+            }
+        }
+
+        function refreshAdminDashboard() {
+            loadAdminDashboardData();
+            showToast('Admin dashboard refreshed!', 'success');
+        }
+
+        function filterUsers(role) {
+            // This would filter the users table in a real implementation
+            showToast(`Filtering by: ${role}`, 'info');
+        }
+
+        // UI Helper Functions
+        function showLoading() {
+            $('body').append(`
+                <div id="loading-overlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.9);z-index:9999;display:flex;align-items:center;justify-content:center;">
+                    <div class="spinner"></div>
+                </div>
+            `);
+        }
+
+        function hideLoading() {
+            $('#loading-overlay').remove();
+        }
+
+        function showToast(message, type = 'info') {
+            // Remove existing toast
+            $('.toast').remove();
+            
+            const icon = type === 'success' ? 'check_circle' : 
+                         type === 'error' ? 'error' : 
+                         type === 'warning' ? 'warning' : 'info';
+            
+            const toast = $(`
+                <div class="toast">
+                    <span class="material-icons text-${type}">${icon}</span>
+                    <span>${message}</span>
+                </div>
+            `);
+            
+            $('body').append(toast);
+            
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                toast.fadeOut(() => toast.remove());
+            }, 3000);
+        }
+
+        function showRegError(message) {
+            $('#reg-error').removeClass('d-none');
+            $('#reg-error-message').text(message);
+        }
+
+        function showLoginError(message) {
+            $('#login-error').removeClass('d-none');
+            $('#login-error-message').text(message);
+        }
+
+        function showAdminLoginError(message) {
+            $('#admin-login-error').removeClass('d-none');
+            $('#admin-login-error-message').text(message);
+        }
+
+        // Placeholder functions for future implementation
+        function viewUserDetails(userId) {
+            showToast('View user details: ' + userId, 'info');
+        }
+
+        function toggleUserStatus(userId, currentStatus) {
+            const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            database.ref('users/' + userId).update({ status: newStatus })
+                .then(() => {
+                    showToast(`User ${newStatus === 'active' ? 'activated' : 'deactivated'}!`, 'success');
+                    loadAdminUsers();
+                });
+        }
+
+        function viewErrandDetails(errandId) {
+            showToast('View errand details: ' + errandId, 'info');
+        }
+
+        function assignErrandManually(errandId) {
+            showToast('Assign runner to errand: ' + errandId, 'info');
+        }
+
+        function editErrand(errandId) {
+            showToast('Edit errand: ' + errandId, 'info');
+        }
+
+        function cancelErrand(errandId) {
+            if (confirm('Are you sure you want to cancel this errand?')) {
+                database.ref('errands/' + errandId).update({ status: 'cancelled' })
+                    .then(() => {
+                        showToast('Errand cancelled!', 'success');
+                        loadMyErrands();
+                    });
+            }
+        }
+
+        function completeErrand(errandId) {
+            if (confirm('Mark this errand as complete?')) {
+                database.ref('errands/' + errandId).update({ status: 'completed', completedAt: firebase.database.ServerValue.TIMESTAMP })
+                    .then(() => {
+                        showToast('Errand marked as complete!', 'success');
+                        loadMyErrands();
+                    });
+            }
+        }
+    </script>
+</body>
+</html>

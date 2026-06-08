@@ -1,4 +1,6 @@
+import 'react-native-gesture-handler';
 import { registerRootComponent } from 'expo';
+import './utils/backgroundTasks'; // Ensure background tasks are defined
 
 import App from './App';
 
